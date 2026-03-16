@@ -27,20 +27,13 @@ SOFTWARE.
 package me.steven.indrev;
 
 import io.github.cottonmc.cotton.gui.client.BackgroundPainter;
-import io.github.cottonmc.cotton.gui.client.LibGui;
-import io.github.cottonmc.cotton.gui.client.ScreenDrawing;
 import io.github.cottonmc.cotton.gui.widget.*;
 import io.github.cottonmc.cotton.gui.widget.data.Axis;
-import io.github.cottonmc.cotton.gui.widget.data.HorizontalAlignment;
 import io.github.cottonmc.cotton.gui.widget.data.InputResult;
 import io.github.cottonmc.cotton.gui.widget.icon.Icon;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
@@ -309,7 +302,7 @@ public class WCustomTabPanel extends WPanel {
         public InputResult onClick(int x, int y, int button) {
             super.onClick(x, y, button);
 
-            MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            WCustomTabPanelClient.playClickSound();
 
             for (WTab tab : tabWidgets) {
                 tab.selected = (tab == this);
@@ -331,71 +324,13 @@ public class WCustomTabPanel extends WPanel {
         @Environment(EnvType.CLIENT)
         @Override
         public void paint(MatrixStack matrices, int x, int y, int mouseX, int mouseY) {
-            TextRenderer renderer = MinecraftClient.getInstance().textRenderer;
-            Text title = data.getTitle();
-            Icon icon = data.getIcon();
-
-            if (title != null) {
-                int width = TAB_WIDTH + renderer.getWidth(title);
-                if (icon == null) width = Math.max(TAB_WIDTH, width - ICON_SIZE);
-
-                if (this.width != width) {
-                    setSize(width, this.height);
-                    getParent().layout();
-                }
-            }
-
-            (selected ? WCustomTabPanel.Painters.SELECTED_TAB : WCustomTabPanel.Painters.UNSELECTED_TAB).paintBackground(matrices, x, y, this);
-            if (isFocused()) {
-                (selected ? WCustomTabPanel.Painters.SELECTED_TAB_FOCUS_BORDER : Painters.UNSELECTED_TAB_FOCUS_BORDER).paintBackground(matrices, x, y, this);
-            }
-
-            int iconX = 6;
-
-            if (title != null) {
-                int titleX = (icon != null) ? iconX + ICON_SIZE + 1 : 0;
-                int titleY = (height - TAB_PADDING - renderer.fontHeight) / 2 + 1;
-                int width = (icon != null) ? this.width - iconX - ICON_SIZE : this.width;
-                HorizontalAlignment align = (icon != null) ? HorizontalAlignment.LEFT : HorizontalAlignment.CENTER;
-
-                int color;
-                if (LibGui.isDarkMode()) {
-                    color = WLabel.DEFAULT_DARKMODE_TEXT_COLOR;
-                } else {
-                    color = selected ? WLabel.DEFAULT_TEXT_COLOR : 0xEEEEEE;
-                }
-
-                ScreenDrawing.drawString(matrices, title.asOrderedText(), align, x + titleX, y + titleY, width, color);
-            }
-
-            if (icon != null) {
-                icon.paint(matrices, x + iconX, (y + (height - TAB_PADDING - ICON_SIZE) / 2) + 1, ICON_SIZE);
-            }
+            WCustomTabPanelClient.paintTab(this, matrices, x, y, mouseX, mouseY, selected, isFocused(), width, height, data, TAB_WIDTH, ICON_SIZE, TAB_PADDING);
         }
 
         @Override
         public void addTooltip(TooltipBuilder tooltip) {
             data.addTooltip(tooltip);
         }
-    }
-
-    /**
-     * Internal background painter instances for tabs.
-     */
-    @Environment(EnvType.CLIENT)
-    final static class Painters {
-        static final BackgroundPainter SELECTED_TAB = BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(new Identifier("indrev", "textures/gui/selected_light.png")).setTopPadding(2),
-                BackgroundPainter.createNinePatch(new Identifier("libgui", "textures/widget/tab/selected_dark.png")).setTopPadding(2)
-        );
-
-        static final BackgroundPainter UNSELECTED_TAB = BackgroundPainter.createLightDarkVariants(
-                BackgroundPainter.createNinePatch(new Identifier("indrev", "textures/gui/unselected_light.png")),
-                BackgroundPainter.createNinePatch(new Identifier("libgui", "textures/widget/tab/unselected_dark.png"))
-        );
-
-        static final BackgroundPainter SELECTED_TAB_FOCUS_BORDER = BackgroundPainter.createNinePatch(new Identifier("libgui", "textures/widget/tab/focus.png")).setTopPadding(2);
-        static final BackgroundPainter UNSELECTED_TAB_FOCUS_BORDER = BackgroundPainter.createNinePatch(new Identifier("libgui", "textures/widget/tab/focus.png"));
     }
 }
 
